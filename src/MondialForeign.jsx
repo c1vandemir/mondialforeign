@@ -3,9 +3,9 @@
  * ------------------------------------------------------------
  * Stack : React 18+ · Tailwind CSS · Framer Motion · lucide-react
  *
- * Arka plandaki küre Afrika'ya odaklanır; Türkiye'den 54 Afrika ülkesine akan
- * sevkiyat rotaları Canvas 2D ile çizilir. Ana hedef pazar frankofon ülkelerdir:
- * başkentleri her zaman etiketlenir ve rotaları belirgin (turuncu olmayan) çizilir.
+ * Arka plandaki kürede Türkiye ve 9 ülke (Fransa, Birleşik Krallık, Belçika,
+ * Fildişi Sahili, Kamerun, Senegal, Kongo, Demokratik Kongo, Maldivler) yer alır;
+ * hepsinin birbiriyle ticareti çift yönlü rotalarla Canvas 2D üzerinde çizilir.
  * Next.js App Router'da kullanılacaksa dosyanın başına "use client" ekleyin.
  */
 import { useEffect, useRef, useState } from "react";
@@ -28,40 +28,38 @@ const EMAIL = "info@mondialforeign.com";
 const LANGS = ["fr", "en"];
 const COPY = {
   fr: {
-    title: "Mondial Foreign Trade — Import · Export · Turquie → Afrique",
+    title: "Mondial Foreign Trade — Commerce extérieur · Istanbul, Türkiye",
     home: "accueil",
     mailLabel: "Envoyer un e-mail",
     langLabel: "Langue",
-    eyebrow: "De la Turquie à l'Afrique",
     line1: ["Relier", "les", "continents,"],
     line2: ["Connecter", "le", "commerce."],
-    lede:
-      "Import, export et logistique de bout en bout — nous acheminons vos marchandises de la Turquie vers les 54 pays d'Afrique, d'Abidjan au Cap, avec précision et confiance.",
+    lede: [
+      "Mondial Dış Ticaret ve Danışmanlık Ltd. Şti. est une société basée à Istanbul, spécialisée dans le commerce extérieur, l’approvisionnement stratégique et le développement commercial, forte de 30 ans d’expérience.",
+      "Nous mettons en relation les producteurs, fournisseurs et prestataires de services turcs avec des organismes publics et des entreprises privées sur les marchés internationaux.",
+      "Nous analysons les besoins, identifions les solutions et partenaires appropriés et coordonnons l’ensemble du processus commercial, de bout en bout.",
+    ],
     cta: "Nous contacter",
-    legendOrigin: "Départ — Turquie",
-    legendDest: (n) => `${n} pays africains desservis`,
-    capitals: "Pays francophones · Capitales",
+    legendMarkets: (n) => `${n} marchés connectés`,
     services: "Import · Export · Logistique",
-    route: "Turquie → Afrique",
-    globe: { africa: "AFRIQUE", turkey: "TURQUIE" },
+    location: "Istanbul · Türkiye",
   },
   en: {
-    title: "Mondial Foreign Trade — Import · Export · Türkiye → Africa",
+    title: "Mondial Foreign Trade — Foreign trade · Istanbul, Türkiye",
     home: "home",
     mailLabel: "Send an e-mail",
     langLabel: "Language",
-    eyebrow: "From Türkiye to Africa",
     line1: ["Bridging", "continents,"],
     line2: ["Connecting", "trade."],
-    lede:
-      "Import, export and end-to-end logistics — we move your goods from Türkiye to all 54 African countries, from Abidjan to Cape Town, with precision and trust.",
+    lede: [
+      "Mondial Dış Ticaret ve Danışmanlık Ltd. Şti. is an Istanbul-based company specialising in foreign trade, strategic sourcing and business development, with 30 years of experience.",
+      "We connect Turkish manufacturers, suppliers and service providers with public bodies and private companies in international markets.",
+      "We analyse needs, identify the right solutions and partners, and coordinate the entire commercial process from end to end.",
+    ],
     cta: "Contact us",
-    legendOrigin: "Origin — Türkiye",
-    legendDest: (n) => `${n} African countries served`,
-    capitals: "Francophone countries · Capitals",
+    legendMarkets: (n) => `${n} connected markets`,
     services: "Import · Export · Logistics",
-    route: "Türkiye → Africa",
-    globe: { africa: "AFRICA", turkey: "TÜRKİYE" },
+    location: "Istanbul · Türkiye",
   },
 };
 
@@ -83,7 +81,6 @@ const GLOBAL_CSS = `
 .font-display { font-family: 'Cormorant Garamond', 'Times New Roman', serif; }
 @keyframes mf-shine { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
 @keyframes mf-spin  { to { transform: rotate(360deg); } }
-@keyframes mf-pulse { 0%,100% { opacity: .35; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
 @keyframes mf-dash  { to { stroke-dashoffset: -68; } }
 .mf-logo .mf-dash { animation: mf-dash 1.6s linear infinite; animation-play-state: paused; }
 .mf-logo:hover .mf-dash { animation-play-state: running; }
@@ -124,91 +121,45 @@ const LAND = [
   [[172,-34],[178,-38],[174,-41],[167,-46],[171,-44],[174,-39]],
 ];
 
-// Çıkış: Türkiye (tek merkez)
-const ORIGIN = { lat: 39.2, lon: 34.0 };
-
-// Afrika'nın 54 ülkesi — başkent / ana liman (Fransızca adlar; farklıysa `en`)
-// fr: frankofon ülke (ana hedef) → başkenti her zaman yazılır.
-// side: etiket konumu (r = sağ, l = sol, b = alt) — yakın şehirlerde çakışmayı önler.
-const DESTINATIONS = [
-  // --- Frankofon ülkeler ---
-  { name: "Abidjan", country: "Côte d'Ivoire", lat: 5.36, lon: -4.01, fr: true, side: "r" },
-  { name: "Yamoussoukro", country: "Côte d'Ivoire", lat: 6.82, lon: -5.28, fr: true, side: "l" },
-  { name: "Dakar", country: "Sénégal", lat: 14.72, lon: -17.47, fr: true, side: "l" },
-  { name: "Bamako", country: "Mali", lat: 12.64, lon: -8.0, fr: true, side: "l" },
-  { name: "Ouagadougou", country: "Burkina Faso", lat: 12.37, lon: -1.52, fr: true, side: "b" },
-  { name: "Niamey", country: "Niger", lat: 13.51, lon: 2.11, fr: true, side: "r" },
-  { name: "Conakry", country: "Guinée", lat: 9.51, lon: -13.71, fr: true, side: "l" },
-  { name: "Lomé", country: "Togo", lat: 6.13, lon: 1.22, fr: true, side: "b" },
-  { name: "Porto-Novo", country: "Bénin", lat: 6.5, lon: 2.6, fr: true, side: "r" },
-  { name: "Nouakchott", country: "Mauritanie", lat: 18.08, lon: -15.98, fr: true, side: "l" },
-  { name: "Yaoundé", country: "Cameroun", lat: 3.87, lon: 11.52, fr: true, side: "r" },
-  { name: "Malabo", country: "Guinée équatoriale", lat: 3.75, lon: 8.78, fr: true, side: "l" },
-  { name: "Libreville", country: "Gabon", lat: 0.42, lon: 9.47, fr: true, side: "l" },
-  { name: "Brazzaville", country: "Congo", lat: -4.27, lon: 15.28, fr: true, side: "l" },
-  { name: "Kinshasa", country: "RD Congo", lat: -4.32, lon: 15.31, fr: true, side: "r" },
-  { name: "Bangui", country: "Centrafrique", lat: 4.39, lon: 18.56, fr: true, side: "r" },
-  { name: "N'Djamena", country: "Tchad", lat: 12.13, lon: 15.06, fr: true, side: "r" },
-  { name: "Kigali", country: "Rwanda", lat: -1.94, lon: 30.06, fr: true, side: "r" },
-  { name: "Gitega", country: "Burundi", lat: -3.43, lon: 29.92, fr: true, side: "r" },
-  { name: "Djibouti", country: "Djibouti", lat: 11.59, lon: 43.15, fr: true, side: "r" },
-  { name: "Moroni", country: "Comores", lat: -11.7, lon: 43.26, fr: true, side: "l" },
-  { name: "Antananarivo", country: "Madagascar", lat: -18.88, lon: 47.51, fr: true, side: "r" },
-  { name: "Victoria", country: "Seychelles", lat: -4.62, lon: 55.45, fr: true, side: "r" },
-  { name: "Port-Louis", country: "Maurice", lat: -20.16, lon: 57.5, fr: true, side: "r" },
-  { name: "Rabat", country: "Maroc", lat: 34.02, lon: -6.84, fr: true, side: "l" },
-  { name: "Alger", en: "Algiers", country: "Algérie", lat: 36.75, lon: 3.06, fr: true, side: "r" },
-  { name: "Tunis", country: "Tunisie", lat: 36.81, lon: 10.18, fr: true, side: "r" },
-  // --- Diğer ülkeler ---
-  { name: "Tripoli", lat: 32.89, lon: 13.19 },
-  { name: "Alexandrie", en: "Alexandria", lat: 31.2, lon: 29.92, label: true },
-  { name: "Banjul", lat: 13.45, lon: -16.58 },
-  { name: "Bissau", lat: 11.86, lon: -15.6 },
-  { name: "Freetown", lat: 8.48, lon: -13.23 },
-  { name: "Monrovia", lat: 6.31, lon: -10.8 },
-  { name: "Accra", lat: 5.6, lon: -0.19 },
-  { name: "Lagos", lat: 6.52, lon: 3.38 },
-  { name: "São Tomé", lat: 0.34, lon: 6.73 },
-  { name: "Luanda", lat: -8.84, lon: 13.23 },
-  { name: "Windhoek", lat: -22.56, lon: 17.08 },
-  { name: "Le Cap", en: "Cape Town", lat: -33.92, lon: 18.42, label: true },
-  { name: "Gaborone", lat: -24.65, lon: 25.91 },
-  { name: "Harare", lat: -17.83, lon: 31.05 },
-  { name: "Maputo", lat: -25.97, lon: 32.57 },
-  { name: "Mbabane", lat: -26.31, lon: 31.14 },
-  { name: "Maseru", lat: -29.31, lon: 27.48 },
-  { name: "Lusaka", lat: -15.39, lon: 28.32 },
-  { name: "Lilongwe", lat: -13.96, lon: 33.79 },
-  { name: "Dar es Salaam", lat: -6.79, lon: 39.21 },
-  { name: "Mombasa", lat: -4.04, lon: 39.67, label: true },
-  { name: "Kampala", lat: 0.35, lon: 32.58 },
-  { name: "Mogadiscio", en: "Mogadishu", lat: 2.05, lon: 45.32 },
-  { name: "Addis-Abeba", en: "Addis Ababa", lat: 9.03, lon: 38.74 },
-  { name: "Asmara", lat: 15.32, lon: 38.93 },
-  { name: "Khartoum", lat: 15.5, lon: 32.56 },
-  { name: "Djouba", en: "Juba", lat: 4.86, lon: 31.57 },
-  { name: "Praia", lat: 14.93, lon: -23.51 },
+// Haritada vurgulanan ülkelerin sadeleştirilmiş sınırları (Maldivler yalnızca nokta)
+const PARTNER_LAND = [
+  // Fransa
+  [[-4.7,48.5],[-1.5,48.7],[1.6,50.9],[2.5,51],[4.2,49.9],[8.1,49],[7.5,47.6],[6,46.3],[7,45.5],[7.5,43.8],[4,43.4],[3,42.5],[-1.6,43.4],[-1.2,46],[-4.5,47.9]],
+  // Birleşik Krallık
+  [[-5,50],[1,51],[1,53],[-2,56],[-3,58.5],[-6,58],[-5,55],[-3,54]],
+  // Belçika
+  [[2.5,51.1],[4.3,51.4],[5.8,51.1],[6.3,50.3],[5.7,49.6],[4.2,50]],
+  // Fildişi Sahili
+  [[-7.5,4.4],[-8.4,6.5],[-8.2,8.5],[-7.9,10.2],[-5.5,10.4],[-2.8,9.7],[-3.2,6.5],[-2.9,5.1],[-5,5.1]],
+  // Senegal
+  [[-17.4,14.7],[-16.5,16.2],[-14.5,16.6],[-12.2,14.8],[-11.4,12.5],[-16.7,12.4]],
+  // Kamerun
+  [[8.6,4.6],[9.8,2.3],[16.1,2],[14.6,5],[15.4,7.6],[14,10],[15,11],[14.2,12.9],[13.2,9.6],[11.2,6.6],[9,5.9]],
+  // Kongo
+  [[11.2,-3.9],[12,-5],[14.4,-4.8],[16.2,-2.2],[17.7,-0.5],[18.6,3.5],[16.2,2.1],[13.2,2.2],[14.4,1.3],[13.9,-2.4],[11.6,-2.6]],
+  // Demokratik Kongo
+  [[12.3,-5.9],[16.6,-5.9],[17.5,-8.1],[21.8,-7.3],[22,-11],[24,-11],[27.3,-12],[29.5,-13.4],[28.4,-9.2],[30.7,-8.3],[29.3,-4.5],[29,-1.4],[31.2,2.2],[30.8,3.5],[27.4,5.1],[22.4,4.1],[18.6,5],[18.6,3.5],[17.7,-0.5],[16.2,-2.2],[15.3,-4.3]],
 ];
 
-// Hizmet verilen ülke sayısı (Côte d'Ivoire'ın iki şehri tek ülke sayılır)
-const COUNTRY_COUNT = new Set(DESTINATIONS.map((d) => d.country || d.name)).size;
+// Ticaret ağındaki ülkeler. Noktalar ülke ortasındadır (Brazzaville ile Kinşasa
+// yan yana olduğundan başkentler haritada üst üste binerdi).
+// side: tercih edilen etiket konumu (r, l, t, b, ur, ul, br, bl)
+const COUNTRIES = [
+  { fr: "Türkiye", en: "Türkiye", lat: 39.2, lon: 34.0, side: "t", home: true },
+  { fr: "France", en: "France", lat: 46.6, lon: 2.4, side: "l" },
+  { fr: "Royaume-Uni", en: "United Kingdom", lat: 52.8, lon: -1.5, side: "l" },
+  { fr: "Belgique", en: "Belgium", lat: 50.6, lon: 4.7, side: "ur" },
+  { fr: "Côte d'Ivoire", en: "Côte d'Ivoire", lat: 7.5, lon: -5.5, side: "bl" },
+  { fr: "Cameroun", en: "Cameroon", lat: 5.2, lon: 12.4, side: "l" },
+  { fr: "Sénégal", en: "Senegal", lat: 14.4, lon: -14.5, side: "l" },
+  { fr: "Congo", en: "Congo", lat: -1.0, lon: 15.4, side: "l" },
+  { fr: "RD Congo", en: "DR Congo", lat: -3.5, lon: 23.5, side: "br" },
+  { fr: "Maldives", en: "Maldives", lat: 4.17, lon: 73.51, side: "b" },
+];
 
-// Ülke adlarının İngilizcesi (Fransızcadan farklı olanlar)
-const COUNTRY_EN = {
-  "Sénégal": "Senegal", "Guinée": "Guinea", "Bénin": "Benin", "Mauritanie": "Mauritania",
-  "Cameroun": "Cameroon", "Guinée équatoriale": "Equatorial Guinea", "RD Congo": "DR Congo",
-  "Centrafrique": "Central African Rep.", "Tchad": "Chad", "Comores": "Comoros",
-  "Maurice": "Mauritius", "Maroc": "Morocco", "Algérie": "Algeria", "Tunisie": "Tunisia",
-};
-
-// Telefon görünümündeki liste: frankofon ülke → başkent(ler)
-const FRANCOPHONE = DESTINATIONS.filter((d) => d.fr).reduce((acc, d) => {
-  const row = acc.find((r) => r.country === d.country);
-  if (row) row.cities.push(d);
-  else acc.push({ country: d.country, cities: [d] });
-  return acc;
-}, []);
-for (const row of FRANCOPHONE) row.cities.sort((a, b) => (a.name === "Yamoussoukro" ? -1 : b.name === "Yamoussoukro" ? 1 : 0));
+// Her ülke diğer hepsiyle ticaret yapar: tüm ikililer
+const ROUTES = COUNTRIES.flatMap((_, a) => COUNTRIES.slice(a + 1).map((_, k) => [a, a + 1 + k]));
+const MARKET_COUNT = COUNTRIES.filter((c) => !c.home).length;
 
 /* ------------------------------------------------------------------ */
 /*  Geometri yardımcıları                                              */
@@ -250,20 +201,20 @@ function grid(step, lat0, lat1, lon0, lon1, cb) {
   }
 }
 
-/** Nokta bulutu: 0 = dünya, 1 = Afrika, 2 = Türkiye. */
+/** Nokta bulutu: 0 = dünya, 1 = ticaret yapılan ülkeler, 2 = Türkiye. */
 function buildDots() {
   const land = LAND.map(withBox);
-  const af = [withBox(AFRICA), withBox(MADAGASCAR)];
+  const partners = PARTNER_LAND.map(withBox);
   const tr = withBox(TURKEY);
   const pos = [], type = [];
   const push = (lat, lon, t) => { pos.push(...toVec(lat, lon)); type.push(t); };
 
   grid(1.6, -56, 83, -180, 180, (lon, lat) => {
-    if (af.some((q) => inBox(lon, lat, q)) || inBox(lon, lat, tr)) return;
+    if (partners.some((q) => inBox(lon, lat, q)) || inBox(lon, lat, tr)) return;
     if (land.some((q) => inBox(lon, lat, q))) push(lat, lon, 0);
   });
-  grid(1.0, -36, 38, -18, 52, (lon, lat) => {
-    if (af.some((q) => inBox(lon, lat, q))) push(lat, lon, 1);
+  grid(0.75, -14, 59, -18, 32, (lon, lat) => {
+    if (partners.some((q) => inBox(lon, lat, q))) push(lat, lon, 1);
   });
   grid(0.42, 35.8, 42.2, 25.5, 45, (lon, lat) => {
     if (inBox(lon, lat, tr)) push(lat, lon, 2);
@@ -291,15 +242,14 @@ function buildArc(a, b, segments = 80) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Canvas: Afrika odaklı küre + Türkiye → Afrika sevkiyatları         */
+/*  Canvas: küre + ülkeler arası ticaret ağı                           */
 /* ------------------------------------------------------------------ */
 
-const VIEW_LON = 16 * D2R;
-const VIEW_LAT = 11 * D2R;
+const VIEW_LON = 24 * D2R;
+const VIEW_LAT = 22 * D2R;
 
 /**
- * compact = telefon/tablet: küre kendi kutusunda ortalanır ve şehir adları
- * küre üzerine yazılmaz (sayfada ayrı liste olarak gösterilir).
+ * compact = telefon/tablet: küre kendi kutusunda ortalanır.
  */
 function GlobeCanvas({ mouse, lang, compact = false }) {
   const canvasRef = useRef(null);
@@ -315,18 +265,15 @@ function GlobeCanvas({ mouse, lang, compact = false }) {
 
     const { pos: dots, type: dotType } = buildDots();
     const dotCount = dotType.length;
-    const origin = toVec(ORIGIN.lat, ORIGIN.lon);
-    const dests = DESTINATIONS.map((c, i) => ({
-      ...c,
-      v: toVec(c.lat, c.lon),
-      pts: buildArc(origin, toVec(c.lat, c.lon)),
-      heads: [(i * 0.618) % 1],
-      speed: 0.045 + (i % 5) * 0.01,
-    }));
+    const nodes = COUNTRIES.map((c) => ({ ...c, v: toVec(c.lat, c.lon) }));
+    const routes = ROUTES.map(([a, b], i) => ({
+      a, b,
+      home: !!(nodes[a].home || nodes[b].home),
+      pts: buildArc(nodes[a].v, nodes[b].v),
+      offset: (i * 0.618 * 2) % 2,
+      speed: 0.06 + (i % 5) * 0.012,
+    })).sort((p, q) => p.home - q.home); // Türkiye rotaları en üstte çizilsin
     const trCenter = toVec(39, 35);
-    const afLabel = toVec(-17, 21);
-    const trLabel = toVec(44.2, 35);
-    dests.sort((a, b) => (a.fr ? 1 : 0) - (b.fr ? 1 : 0)); // frankofon rotalar en üstte çizilsin
     const stars = Array.from({ length: 170 }, () => ({
       x: Math.random(),
       y: Math.random(),
@@ -364,13 +311,11 @@ function GlobeCanvas({ mouse, lang, compact = false }) {
     const frame = (nowMs) => {
       const t = nowMs / 1000;
       const lng = langRef.current;
-      const names = COPY[lng].globe;
-      const cityName = (d) => (lng === "en" && d.en) || d.name;
 
       m.x += (mouse.current.x - m.x) * 0.04;
       m.y += (mouse.current.y - m.y) * 0.04;
 
-      // Afrika merkezde kalacak şekilde yavaş salınım
+      // ülkelerin tümü görünür kalacak şekilde yavaş salınım
       const sway = reduceMotion ? 0 : Math.sin(t * 0.09) * 0.2;
       const Y = -VIEW_LON + sway + m.x * 0.22;
       const P = VIEW_LAT + m.y * 0.1;
@@ -456,26 +401,10 @@ function GlobeCanvas({ mouse, lang, compact = false }) {
       }
       ctx.globalAlpha = 1;
 
-      // --- bölge etiketleri ---
-      const label = (v, text, font, color, spacing) => {
-        rot(v[0], v[1], v[2]);
-        if (o[2] <= 0.1) return;
-        ctx.font = font;
-        ctx.fillStyle = color;
-        ctx.globalAlpha = Math.min(1, o[2] * 1.3);
-        if ("letterSpacing" in ctx) ctx.letterSpacing = spacing;
-        ctx.textAlign = "center";
-        ctx.fillText(text, sx(), sy());
-        if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-        ctx.globalAlpha = 1;
-      };
-      label(afLabel, names.africa, `500 ${Math.round(R / 11)}px 'Cormorant Garamond', serif`, "rgba(220,232,255,0.16)", `${Math.round(R / 28)}px`);
-      label(trLabel, names.turkey, `600 ${Math.max(10, Math.round(R / 30))}px Manrope, sans-serif`, "rgba(255,150,105,0.95)", "3px");
-
-      // --- sevkiyat rotaları ---
-      const cityLabels = []; // şehir adları rotalardan sonra, çakışmasız yerleşimle çizilir
+      // --- ticaret rotaları (çift yönlü) ---
+      const arrivals = []; // [ülke, ilerleme] — teslim anındaki halkalar
       ctx.lineCap = "round";
-      for (const d of dests) {
+      for (const d of routes) {
         const n = d.pts.length / 3;
         for (let i = 0; i < n; i++) {
           rot(d.pts[i * 3], d.pts[i * 3 + 1], d.pts[i * 3 + 2]);
@@ -484,16 +413,8 @@ function GlobeCanvas({ mouse, lang, compact = false }) {
           proj[i * 3 + 2] = o[2] > 0 || o[0] * o[0] + o[1] * o[1] > 1 ? 1 : 0;
         }
 
-        // rota çizgisi: frankofon rotalar açık mavi ve kesintisiz, diğerleri ince kesikli
-        if (d.fr) {
-          ctx.setLineDash([]);
-          ctx.strokeStyle = "rgba(186,214,255,0.22)";
-          ctx.lineWidth = 0.9;
-        } else {
-          ctx.setLineDash([3, 5]);
-          ctx.strokeStyle = "rgba(241,90,36,0.14)";
-          ctx.lineWidth = 0.7;
-        }
+        ctx.strokeStyle = d.home ? "rgba(241,90,36,0.34)" : "rgba(186,214,255,0.2)";
+        ctx.lineWidth = 0.9;
         ctx.beginPath();
         let pen = false;
         for (let i = 0; i < n; i++) {
@@ -502,141 +423,112 @@ function GlobeCanvas({ mouse, lang, compact = false }) {
           else { ctx.moveTo(proj[i * 3], proj[i * 3 + 1]); pen = true; }
         }
         ctx.stroke();
-        ctx.setLineDash([]);
 
-        // Türkiye'den çıkan yük ışıkları
-        const trail = d.fr ? 0.18 : 0.16;
-        const peak = d.fr ? 0.85 : 0.65;
-        const glowR = d.fr ? 8 : 6;
-        let arrival = 1;
-        for (const offset of d.heads) {
-          const head = (offset + t * d.speed) % 1;
-          arrival = Math.min(arrival, head);
-          const fade = Math.min(1, head / 0.08) * peak;
-          const i1 = Math.floor(head * (n - 1));
-          const i0 = Math.max(0, i1 - Math.floor((n - 1) * trail));
-          for (let i = i0; i < i1; i++) {
-            if (!proj[i * 3 + 2] || !proj[(i + 1) * 3 + 2]) continue;
-            const k = (i - i0) / Math.max(1, i1 - i0);
-            ctx.strokeStyle = `rgba(255,${Math.round(120 + 80 * k)},${Math.round(60 + 120 * k)},${k * 0.95 * fade})`;
-            ctx.lineWidth = (d.fr ? 0.5 : 0.4) + k * (d.fr ? 1.8 : 1.4);
-            ctx.beginPath();
-            ctx.moveTo(proj[i * 3], proj[i * 3 + 1]);
-            ctx.lineTo(proj[(i + 1) * 3], proj[(i + 1) * 3 + 1]);
-            ctx.stroke();
-          }
-          if (proj[i1 * 3 + 2]) {
-            const hx = proj[i1 * 3], hy = proj[i1 * 3 + 1];
-            const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, glowR);
-            hg.addColorStop(0, `rgba(255,255,255,${0.95 * fade})`);
-            hg.addColorStop(0.3, `rgba(255,140,80,${0.75 * fade})`);
-            hg.addColorStop(1, "rgba(241,90,36,0)");
-            ctx.fillStyle = hg;
-            ctx.beginPath();
-            ctx.arc(hx, hy, glowR, 0, TAU);
-            ctx.fill();
-          }
-        }
+        if (reduceMotion) continue;
 
-        // varış noktası + teslim anındaki halka
-        rot(d.v[0], d.v[1], d.v[2]);
-        if (o[2] > 0.05) {
-          const x = sx(), y = sy();
-          const depth = Math.min(1, o[2] * 1.4);
-          if (d.fr) {
-            if (arrival < 0.14) {
-              const a = arrival / 0.14;
-              ctx.strokeStyle = `rgba(186,214,255,${(1 - a) * 0.75 * depth})`;
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.arc(x, y, 3 + a * 13, 0, TAU);
-              ctx.stroke();
-            }
-            ctx.fillStyle = `rgba(240,247,255,${0.95 * depth})`;
-            ctx.beginPath();
-            ctx.arc(x, y, 2.2, 0, TAU);
-            ctx.fill();
-            if (!compact && R > 150) {
-              cityLabels.push({ d, x, y, fs: R > 330 ? 11 : R > 230 ? 10 : 9, color: `rgba(226,236,252,${0.9 * depth})` });
-            }
-          } else {
-            if (arrival < 0.14) {
-              const a = arrival / 0.14;
-              ctx.strokeStyle = `rgba(125,211,252,${(1 - a) * 0.6 * depth})`;
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.arc(x, y, 2.5 + a * 11, 0, TAU);
-              ctx.stroke();
-            }
-            ctx.fillStyle = `rgba(224,242,254,${0.85 * depth})`;
-            ctx.beginPath();
-            ctx.arc(x, y, 1.5, 0, TAU);
-            ctx.fill();
-            if (!compact && d.label && R > 220) {
-              cityLabels.push({ d, x, y, fs: R > 330 ? 11 : 10, color: `rgba(203,219,240,${0.6 * depth})` });
-            }
-          }
-        }
-      }
-
-      // --- şehir adları: tercih edilen yön doluysa boş bir yöne kaydırılır ---
-      if (cityLabels.length) {
-        const placed = [];
-        // diğer şehir noktalarının üstüne yazı gelmesin
-        const dotsBox = cityLabels.map((l) => ({ x0: l.x - 3, y0: l.y - 3, x1: l.x + 3, y1: l.y + 3, own: l }));
-        const overlap = (a, b) =>
-          Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-        ctx.textAlign = "left";
-        // frankofon başkentler önce yerleşir
-        const order = cityLabels.slice().sort((a, b) => (b.d.fr ? 1 : 0) - (a.d.fr ? 1 : 0));
-        for (const l of order) {
-          const text = cityName(l.d);
-          ctx.font = `500 ${l.fs}px Manrope, sans-serif`;
-          const tw = ctx.measureText(text).width;
-          const { x, y, fs } = l;
-          const boxes = {
-            r: [x + 6, y - fs * 0.5], l: [x - 6 - tw, y - fs * 0.5],
-            b: [x - tw / 2, y + 5], t: [x - tw / 2, y - 5 - fs],
-            ur: [x + 4, y - 3 - fs], ul: [x - 4 - tw, y - 3 - fs],
-            br: [x + 4, y + 3], bl: [x - 4 - tw, y + 3],
-          };
-          const pref = l.d.side || "r";
-          const tries = [labelSide.get(text), pref, "r", "l", "ur", "br", "ul", "bl", "t", "b"].filter(
-            (k, i, arr) => k && arr.indexOf(k) === i
-          );
-          let best = null, bestScore = Infinity;
-          for (const k of tries) {
-            const [bx, by] = boxes[k];
-            const box = { x0: bx - 1, y0: by - 1, x1: bx + tw + 1, y1: by + fs + 1 };
-            let score = 0;
-            for (const p of placed) score += overlap(box, p);
-            for (const p of dotsBox) if (p.own !== l) score += overlap(box, p);
-            if (score < bestScore) { best = { k, box }; bestScore = score; }
-            if (score === 0) break;
-          }
-          labelSide.set(text, best.k);
-          placed.push(best.box);
-          ctx.fillStyle = l.color;
-          ctx.fillText(text, best.box.x0 + 1, best.box.y0 + 1 + fs * 0.8);
-        }
-      }
-
-      // --- çıkış noktası: Türkiye ---
-      rot(origin[0], origin[1], origin[2]);
-      if (o[2] > 0.05) {
-        const x = sx(), y = sy();
-        for (let k = 0; k < 2; k++) {
-          const phase = (t * 0.45 + k * 0.5) % 1;
-          ctx.strokeStyle = `rgba(241,90,36,${(1 - phase) * 0.7})`;
-          ctx.lineWidth = 1;
+        // yük ışığı: a → b gider, ardından b → a döner
+        const phase = (d.offset + t * d.speed) % 2;
+        const back = phase >= 1;
+        const head = phase % 1;
+        if (head < 0.14) arrivals.push([back ? d.b : d.a, head / 0.14]);
+        const at = (i) => (back ? n - 1 - i : i) * 3;
+        const fade = Math.min(1, head / 0.08) * 0.8;
+        const i1 = Math.floor(head * (n - 1));
+        const i0 = Math.max(0, i1 - Math.floor((n - 1) * 0.18));
+        for (let i = i0; i < i1; i++) {
+          const p = at(i), q = at(i + 1);
+          if (!proj[p + 2] || !proj[q + 2]) continue;
+          const k = (i - i0) / Math.max(1, i1 - i0);
+          ctx.strokeStyle = `rgba(255,${Math.round(120 + 80 * k)},${Math.round(60 + 120 * k)},${k * 0.95 * fade})`;
+          ctx.lineWidth = 0.5 + k * 1.6;
           ctx.beginPath();
-          ctx.arc(x, y, 4 + phase * 22, 0, TAU);
+          ctx.moveTo(proj[p], proj[p + 1]);
+          ctx.lineTo(proj[q], proj[q + 1]);
           ctx.stroke();
         }
-        ctx.fillStyle = "#fff1e8";
+        const hp = at(i1);
+        if (proj[hp + 2]) {
+          const hx = proj[hp], hy = proj[hp + 1];
+          const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, 7);
+          hg.addColorStop(0, `rgba(255,255,255,${0.95 * fade})`);
+          hg.addColorStop(0.3, `rgba(255,140,80,${0.75 * fade})`);
+          hg.addColorStop(1, "rgba(241,90,36,0)");
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 7, 0, TAU);
+          ctx.fill();
+        }
+      }
+
+      // --- ülke noktaları ---
+      const labels = [];
+      nodes.forEach((d, idx) => {
+        rot(d.v[0], d.v[1], d.v[2]);
+        if (o[2] <= 0.05) return;
+        const x = sx(), y = sy();
+        const depth = Math.min(1, o[2] * 1.6);
+        const rgb = d.home ? "241,90,36" : "186,214,255";
+        for (const [to, a] of arrivals) {
+          if (to !== idx) continue;
+          ctx.strokeStyle = `rgba(${rgb},${(1 - a) * 0.7 * depth})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(x, y, 3 + a * (d.home ? 20 : 12), 0, TAU);
+          ctx.stroke();
+        }
+        ctx.fillStyle = d.home ? "#fff1e8" : `rgba(240,247,255,${0.95 * depth})`;
         ctx.beginPath();
-        ctx.arc(x, y, 3, 0, TAU);
+        ctx.arc(x, y, d.home ? 3.4 : 2.6, 0, TAU);
         ctx.fill();
+        labels.push({
+          d, x, y,
+          fs: (R > 330 ? 13 : R > 230 ? 12 : 10) + (d.home ? 1 : 0),
+          color: d.home ? "rgba(255,160,118,1)" : `rgba(236,243,255,${0.95 * depth})`,
+        });
+      });
+
+      // --- ülke adları: tercih edilen yön doluysa boş bir yöne kaydırılır ---
+      const placed = [];
+      // diğer ülke noktalarının üstüne yazı gelmesin
+      const dotsBox = labels.map((l) => ({ x0: l.x - 4, y0: l.y - 4, x1: l.x + 4, y1: l.y + 4, own: l }));
+      const overlap = (a, b) =>
+        Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+      ctx.textAlign = "left";
+      ctx.lineJoin = "round";
+      for (const l of labels) {
+        const text = l.d[lng];
+        ctx.font = `600 ${l.fs}px Manrope, sans-serif`;
+        const tw = ctx.measureText(text).width;
+        const { x, y, fs } = l;
+        const boxes = {
+          r: [x + 7, y - fs * 0.5], l: [x - 7 - tw, y - fs * 0.5],
+          b: [x - tw / 2, y + 6], t: [x - tw / 2, y - 6 - fs],
+          ur: [x + 5, y - 4 - fs], ul: [x - 5 - tw, y - 4 - fs],
+          br: [x + 5, y + 4], bl: [x - 5 - tw, y + 4],
+        };
+        const tries = [labelSide.get(l.d), l.d.side, "r", "l", "ur", "br", "ul", "bl", "t", "b"].filter(
+          (k, i, arr) => k && arr.indexOf(k) === i
+        );
+        let best = null, bestScore = Infinity;
+        for (const k of tries) {
+          const [bx, by] = boxes[k];
+          const box = { x0: bx - 1, y0: by - 1, x1: bx + tw + 1, y1: by + fs + 1 };
+          // tuval dışına taşan konumlar elenir
+          let score = (Math.max(0, 4 - box.x0) + Math.max(0, box.x1 - w + 4)) * fs;
+          for (const p of placed) score += overlap(box, p);
+          for (const p of dotsBox) if (p.own !== l) score += overlap(box, p);
+          if (score < bestScore) { best = { k, box }; bestScore = score; }
+          if (score === 0) break;
+        }
+        labelSide.set(l.d, best.k);
+        placed.push(best.box);
+        const tx = best.box.x0 + 1, ty = best.box.y0 + 1 + fs * 0.8;
+        // koyu kontur: yazı rotaların üstünde okunur kalsın
+        ctx.strokeStyle = "rgba(4,8,20,0.8)";
+        ctx.lineWidth = 3;
+        ctx.strokeText(text, tx, ty);
+        ctx.fillStyle = l.color;
+        ctx.fillText(text, tx, ty);
       }
 
       raf = requestAnimationFrame(frame);
@@ -1004,23 +896,11 @@ export default function MondialForeign() {
       {/* ---------- Hero ---------- */}
       <motion.section
         style={{ x: textX, y: textY }}
-        className="relative z-10 flex flex-col items-center px-6 pb-2 pt-14 text-center sm:pt-20 lg:max-w-[58%] lg:flex-1 lg:items-start lg:justify-center lg:px-16 lg:py-10 lg:text-left xl:px-24"
+        className="relative z-10 flex flex-col items-center px-6 pb-2 pt-14 text-center sm:pt-20 lg:max-w-[58%] lg:flex-1 lg:items-start lg:justify-center lg:px-16 lg:py-6 lg:text-left xl:px-24"
       >
-        <motion.div
-          initial={{ opacity: 0, y: 14, filter: "blur(8px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 1.1, delay: 0.45, ease: EASE }}
-          className="mb-8 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.035] px-5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F15A24] shadow-[0_0_10px_2px_rgba(241,90,36,0.75)] [animation:mf-pulse_2.4s_ease-in-out_infinite]" />
-          <span className="text-[10px] font-medium uppercase tracking-[0.38em] text-sky-100/80 sm:text-[11px]">
-            <Swap k={lang}>{c.eyebrow}</Swap>
-          </span>
-        </motion.div>
-
         <h1
           key={lang}
-          className="font-display text-[clamp(2.5rem,5.4vw,5.8rem)] font-medium leading-[1] tracking-[-0.01em]"
+          className="font-display text-[clamp(2.5rem,5.4vw,5.8rem)] lg:text-[clamp(2.75rem,4.4vw,5.8rem)] font-medium leading-[1] tracking-[-0.01em]"
           style={{ filter: "drop-shadow(0 0 28px rgba(186,214,255,0.16)) drop-shadow(0 2px 2px rgba(0,0,0,0.6))" }}
         >
           <span className="block">
@@ -1035,23 +915,27 @@ export default function MondialForeign() {
           initial={{ scaleX: 0, opacity: 0 }}
           animate={{ scaleX: 1, opacity: 1 }}
           transition={{ duration: 1.4, delay: 1.5, ease: EASE }}
-          className="mt-8 h-px w-40 origin-center bg-[linear-gradient(90deg,transparent,rgba(241,90,36,0.85),rgba(125,211,252,0.8),transparent)] lg:origin-left lg:bg-[linear-gradient(90deg,rgba(241,90,36,0.85),rgba(125,211,252,0.8),transparent)]"
+          className="mt-8 h-px w-40 lg:mt-6 origin-center bg-[linear-gradient(90deg,transparent,rgba(241,90,36,0.85),rgba(125,211,252,0.8),transparent)] lg:origin-left lg:bg-[linear-gradient(90deg,rgba(241,90,36,0.85),rgba(125,211,252,0.8),transparent)]"
         />
 
-        <motion.p
+        <motion.div
           initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={{ duration: 1.2, delay: 1.7, ease: EASE }}
-          className="mt-7 max-w-lg text-[15px] font-light leading-relaxed text-slate-400 sm:text-base"
+          className="mt-7 max-w-xl text-[15px] font-light leading-relaxed text-slate-300 sm:text-base"
         >
-          <Swap k={lang}>{c.lede}</Swap>
-        </motion.p>
+          <Swap k={lang}>
+            {c.lede.map((text) => (
+              <span key={text} className="mb-3 block last:mb-0">{text}</span>
+            ))}
+          </Swap>
+        </motion.div>
 
         <motion.div
           initial={{ opacity: 0, y: 16, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 1, delay: 2.0, ease: EASE }}
-          className="mt-10"
+          className="mt-10 lg:mt-8"
         >
           <a
             href={`mailto:${EMAIL}`}
@@ -1092,36 +976,12 @@ export default function MondialForeign() {
           >
             <span className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-[#F15A24] shadow-[0_0_8px_rgba(241,90,36,0.9)]" />
-              <Swap k={lang}>{c.legendOrigin}</Swap>
+              Türkiye
             </span>
             <span className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-sky-100 shadow-[0_0_8px_rgba(186,230,253,0.9)]" />
-              <Swap k={lang}>{c.legendDest(COUNTRY_COUNT)}</Swap>
+              <Swap k={lang}>{c.legendMarkets(MARKET_COUNT)}</Swap>
             </span>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 1, ease: EASE }}
-            className="mt-10 w-full max-w-[560px] rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
-          >
-            <h2 className="mb-4 text-center text-[10px] font-medium uppercase tracking-[0.32em] text-sky-100/80">
-              <Swap k={lang}>{c.capitals}</Swap>
-            </h2>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-              {FRANCOPHONE.map((row) => (
-                <li key={row.country} className="min-w-0">
-                  <span className="block truncate text-[13px] font-medium text-slate-100">
-                    {row.cities.map((d) => (lang === "en" && d.en) || d.name).join(" · ")}
-                  </span>
-                  <span className="block truncate text-[11px] text-slate-500">
-                    {(lang === "en" && COUNTRY_EN[row.country]) || row.country}
-                  </span>
-                </li>
-              ))}
-            </ul>
           </motion.div>
         </section>
       )}
@@ -1135,11 +995,11 @@ export default function MondialForeign() {
       >
         <div className="flex items-center gap-3">
           <span className="h-2 w-2 rounded-full bg-[#F15A24] shadow-[0_0_8px_rgba(241,90,36,0.9)]" />
-          <Swap k={lang}>{c.legendOrigin}</Swap>
+          Türkiye
         </div>
         <div className="flex items-center gap-3">
           <span className="h-2 w-2 rounded-full bg-sky-100 shadow-[0_0_8px_rgba(186,230,253,0.9)]" />
-          <Swap k={lang}>{c.legendDest(COUNTRY_COUNT)}</Swap>
+          <Swap k={lang}>{c.legendMarkets(MARKET_COUNT)}</Swap>
         </div>
       </motion.div>
 
@@ -1152,7 +1012,7 @@ export default function MondialForeign() {
         className="relative z-20 flex items-end justify-between gap-6 px-6 pb-6 text-[10px] uppercase tracking-[0.32em] text-slate-500 sm:px-10 sm:pb-8 lg:px-16 xl:px-24"
       >
         <span className="hidden sm:block"><Swap k={lang}>{c.services}</Swap></span>
-        <span className="font-mono tracking-[0.2em] text-slate-500/80"><Swap k={lang}>{c.route}</Swap></span>
+        <span className="font-mono tracking-[0.2em] text-slate-500/80"><Swap k={lang}>{c.location}</Swap></span>
         <span className="hidden sm:block">© {new Date().getFullYear()} Mondial Foreign Trade</span>
       </motion.footer>
     </main>
