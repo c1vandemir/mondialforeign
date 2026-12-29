@@ -42,6 +42,7 @@ const COPY = {
     cta: "Nous contacter",
     legendMarkets: (n) => `${n} marchés connectés`,
     services: "Import · Export · Logistique",
+    developer: "Développeur",
     location: "Istanbul · Türkiye",
   },
   en: {
@@ -59,6 +60,7 @@ const COPY = {
     cta: "Contact us",
     legendMarkets: (n) => `${n} connected markets`,
     services: "Import · Export · Logistics",
+    developer: "Developer",
     location: "Istanbul · Türkiye",
   },
 };
@@ -1013,7 +1015,17 @@ export default function MondialForeign() {
       >
         <span className="hidden sm:block"><Swap k={lang}>{c.services}</Swap></span>
         <span className="font-mono tracking-[0.2em] text-slate-500/80"><Swap k={lang}>{c.location}</Swap></span>
-        <span className="hidden sm:block">© {new Date().getFullYear()} Mondial Foreign Trade</span>
+        <span className="flex flex-col items-end gap-1.5 text-right lg:flex-row lg:items-center lg:gap-6">
+          <span className="hidden sm:block">© {new Date().getFullYear()} Mondial Foreign Trade</span>
+          <a
+            href="https://civandemir.com"
+            target="_blank"
+            rel="noopener"
+            className="-my-2 py-2 text-[11px] normal-case tracking-[0.08em] text-slate-400 transition-colors duration-300 hover:text-orange-300 focus-visible:text-orange-300"
+          >
+            {c.developer} · <span className="font-medium text-slate-300">Cıvan Demir</span>
+          </a>
+        </span>
       </motion.footer>
     </main>
   );
